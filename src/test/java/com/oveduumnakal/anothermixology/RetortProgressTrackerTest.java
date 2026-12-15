@@ -41,4 +41,19 @@ public class RetortProgressTrackerTest
 		tracker.onPotionLoaded();
 		assertEquals(0, tracker.currentProgress());
 	}
+
+	/** The quick-action colour shows from the first progress up to the last tick. */
+	@Test
+	public void worthClickingUntilTheLastTick()
+	{
+		RetortProgressTracker tracker = new RetortProgressTracker();
+		tracker.onPotionLoaded();
+		assertFalse(tracker.worthClicking());
+		tracker.onProgressChanged(1);
+		assertTrue(tracker.worthClicking());
+		tracker.onProgressChanged(14);
+		assertTrue(tracker.worthClicking());
+		tracker.onProgressChanged(15);
+		assertFalse(tracker.worthClicking());
+	}
 }

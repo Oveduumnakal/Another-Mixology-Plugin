@@ -3,6 +3,11 @@
 Another Mixology Plugin releases are numbered `X.Y` (milestone `Release X.Y`, tag `R-X.Y`). Entries below 1.0 are
 the history it inherits: `V<upstream>-extX.Y.Z` from Mastering Mixology Extended, the rest from Mastering Mixology.
 
+## 1.2
+* Removed the **Misclick protection** section and all its settings at the request of the RuneLite team: the idle and
+  running station locks, lever click protection, potion protection and the Concentrate click cap. The plugin no
+  longer blocks any clicks on the lab's levers, vessel or stations. Highlights are unchanged.
+
 ## 1.1
 * **Show rewards panel** setting: turn it off to hide the rewards panel. Orders are still coloured brew or skip for
   the rewards you track, so you keep the recommendations without the countdown on screen (#95).

@@ -89,34 +89,17 @@ public class MixGuidanceTest
 	{
 		MixGuidance.LeverState wrongPaste = MixGuidance.leverState(MAMMOTH_MIGHT_MIX, new int[]{L, EMPTY, EMPTY}, 0);
 		assertEquals(MixGuidance.LeverMode.FREE, wrongPaste.mode());
-		assertTrue(wrongPaste.allows(AGA));
 
 		MixGuidance.LeverState full = MixGuidance.leverState(MIXALOT, new int[]{M, A, L}, 0);
 		assertEquals(MixGuidance.LeverMode.BLOCKED, full.mode());
-		assertFalse(full.allows(MOX));
 
 		assertEquals(MixGuidance.LeverMode.BLOCKED,
 				MixGuidance.leverState(null, new int[]{EMPTY, EMPTY, EMPTY}, 0).mode());
 		assertEquals(MixGuidance.LeverMode.FREE, MixGuidance.leverState(null, new int[]{M, EMPTY, EMPTY}, 0).mode());
 
 		MixGuidance.LeverState pull = MixGuidance.leverState(MIXALOT, new int[]{M, EMPTY, EMPTY}, 0);
-		assertTrue(pull.allows(AGA));
-		assertFalse(pull.allows(MOX));
-		assertFalse(pull.allows(LYE));
-	}
-
-	@Test
-	public void pendingPullsFillEmptySlotsAndBlockDoubleClick()
-	{
-		int[] slots = MixGuidance.withPendingPulls(new int[]{A, EMPTY, EMPTY}, List.of(LYE));
-		assertEquals(List.of(A, L, EMPTY), List.of(slots[0], slots[1], slots[2]));
-
-		int[] beforeServer = MixGuidance.withPendingPulls(new int[]{EMPTY, EMPTY, EMPTY}, List.of(MOX));
-		assertFalse(MixGuidance.leverState(MIXALOT, beforeServer, 0).allows(MOX));
-		assertTrue(MixGuidance.leverState(MIXALOT, beforeServer, 0).allows(AGA));
-
-		int[] overflow = MixGuidance.withPendingPulls(new int[]{M, A, EMPTY}, List.of(LYE, LYE));
-		assertEquals(List.of(M, A, L), List.of(overflow[0], overflow[1], overflow[2]));
+		assertEquals(MixGuidance.LeverMode.PULL, pull.mode());
+		assertEquals(AGA, pull.next());
 	}
 
 	@Test
@@ -133,12 +116,12 @@ public class MixGuidanceTest
 		PotionOrder mixalot = order(0, MIXALOT);
 		List<PotionOrder> orders = List.of(mixalot, order(1, AQUALUX_AMALGAM));
 
-		assertTrue(MixGuidance.mixMatchesOpenOrder(MIXALOT, orders, counts()));
-		assertFalse(MixGuidance.mixMatchesOpenOrder(MIXALOT, orders, counts(MIXALOT)));
-		assertFalse(MixGuidance.mixMatchesOpenOrder(MAMMOTH_MIGHT_MIX, orders, counts()));
+		assertTrue(MixGuidance.mixMatchesPlannedOrder(MIXALOT, orders, null, counts()));
+		assertFalse(MixGuidance.mixMatchesPlannedOrder(MIXALOT, orders, null, counts(MIXALOT)));
+		assertFalse(MixGuidance.mixMatchesPlannedOrder(MAMMOTH_MIGHT_MIX, orders, null, counts()));
 
 		mixalot.setFulfilled(true);
-		assertFalse(MixGuidance.mixMatchesOpenOrder(MIXALOT, orders, counts()));
+		assertFalse(MixGuidance.mixMatchesPlannedOrder(MIXALOT, orders, null, counts()));
 	}
 
 	@Test
@@ -148,7 +131,6 @@ public class MixGuidanceTest
 
 		assertTrue(MixGuidance.mixMatchesPlannedOrder(MIXALOT, orders, Set.of(0), counts()));
 		assertFalse(MixGuidance.mixMatchesPlannedOrder(AQUALUX_AMALGAM, orders, Set.of(0), counts()));
-		assertTrue(MixGuidance.mixMatchesOpenOrder(AQUALUX_AMALGAM, orders, counts()));
 		assertTrue(MixGuidance.mixMatchesPlannedOrder(AQUALUX_AMALGAM, orders, Set.of(), counts()));
 	}
 
@@ -182,16 +164,6 @@ public class MixGuidanceTest
 		assertTrue(MixGuidance.vesselEmpty(new int[]{EMPTY, EMPTY, EMPTY}, 0));
 		assertFalse(MixGuidance.vesselEmpty(new int[]{M, EMPTY, EMPTY}, 0));
 		assertFalse(MixGuidance.vesselEmpty(new int[]{EMPTY, EMPTY, EMPTY}, 1));
-	}
-
-	/** More pending pulls than empty slots: the extra pulls are dropped, the vessel just reads full. */
-	@Test
-	public void pendingPullsBeyondTheEmptySlotsAreDropped()
-	{
-		int[] slots = MixGuidance.withPendingPulls(new int[]{M, A, EMPTY}, List.of(LYE, LYE, MOX));
-
-		assertEquals(L, slots[2]);
-		assertTrue(MixGuidance.vesselFull(slots, 0));
 	}
 
 	/** An empty recommendation set means nothing is recommended, so every order is part of the plan. */

@@ -16,14 +16,11 @@ import net.runelite.api.ChatMessageType;
 import net.runelite.api.Client;
 import net.runelite.api.GameState;
 import net.runelite.api.GraphicsObject;
-import net.runelite.api.MenuAction;
-import net.runelite.api.MenuEntry;
 import net.runelite.api.VarbitComposition;
 import net.runelite.api.events.ChatMessage;
 import net.runelite.api.events.GameStateChanged;
 import net.runelite.api.events.GameTick;
 import net.runelite.api.events.GraphicsObjectCreated;
-import net.runelite.api.events.MenuOptionClicked;
 import net.runelite.api.events.VarbitChanged;
 import net.runelite.api.events.WidgetClosed;
 import net.runelite.api.events.WidgetLoaded;
@@ -49,15 +46,13 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
- * Plugin-level tests with a mocked client and config: the click guards, the reaction to setting changes, the quick
+ * Plugin-level tests with a mocked client and config: the reaction to setting changes, the quick
  * action and the reward notification. The lab is entered through the orders widget loading, as in game.
  */
 @RunWith(MockitoJUnitRunner.Silent.class)
 public class AnotherMixologyPluginLogicTest
 {
 	private static final int FOUND_GEM_SOUND = 2655;
-	private static final int MOX_PASTE = 1;
-	private static final int LYE_PASTE = 3;
 
 	@Mock
 	@Bind
@@ -117,63 +112,6 @@ public class AnotherMixologyPluginLogicTest
 		WidgetLoaded loaded = new WidgetLoaded();
 		loaded.setGroupId(InterfaceID.MM_OVERLAY);
 		plugin.onWidgetLoaded(loaded);
-	}
-
-	@Test
-	public void retortClickIsBlockedOnTheLastTickWithTheCapOn()
-	{
-		when(config.capConcentrate()).thenReturn(true);
-		varbit(VarbitID.MM_LAB_RETORT_POTION, 1);
-		varbit(VarbitID.MM_RETORT_PROGRESS, 15);
-
-		assertTrue(click("Retort", AlchemyObject.RETORT).isConsumed());
-	}
-
-	@Test
-	public void retortClickIsAllowedWithTheCapOff()
-	{
-		varbit(VarbitID.MM_LAB_RETORT_POTION, 1);
-		varbit(VarbitID.MM_RETORT_PROGRESS, 15);
-
-		assertFalse(click("Retort", AlchemyObject.RETORT).isConsumed());
-	}
-
-	@Test
-	public void retortClickIsAllowedEarlyWithTheCapOn()
-	{
-		when(config.capConcentrate()).thenReturn(true);
-		varbit(VarbitID.MM_LAB_RETORT_POTION, 1);
-		varbit(VarbitID.MM_RETORT_PROGRESS, 5);
-
-		assertFalse(click("Retort", AlchemyObject.RETORT).isConsumed());
-	}
-
-	@Test
-	public void idleLockBlocksAnEmptyStationNoOrderNeeds()
-	{
-		when(config.lockAlembicWhenIdle()).thenReturn(true);
-
-		assertTrue(click("<col=ffff>Alembic</col>", AlchemyObject.ALEMBIC).isConsumed());
-		assertFalse(click("Agitator", AlchemyObject.AGITATOR).isConsumed());
-	}
-
-	@Test
-	public void idleLockAllowsAStationThatIsInUse()
-	{
-		when(config.lockAlembicWhenIdle()).thenReturn(true);
-		varbit(VarbitID.MM_LAB_ALEMBIC_POTION, 1);
-
-		assertFalse(click("Alembic", AlchemyObject.ALEMBIC).isConsumed());
-	}
-
-	@Test
-	public void clicksOutsideTheLabAreNeverBlocked()
-	{
-		when(config.lockAlembicWhenIdle()).thenReturn(true);
-		WidgetClosed closed = new WidgetClosed(InterfaceID.MM_OVERLAY, 0, false);
-		plugin.onWidgetClosed(closed);
-
-		assertFalse(click("Alembic", AlchemyObject.ALEMBIC).isConsumed());
 	}
 
 	@Test
@@ -373,39 +311,6 @@ public class AnotherMixologyPluginLogicTest
 		assertTrue(plugin.getGoal().isMultiMode());
 	}
 
-	@Test
-	public void everyLeverIsFreeWhenTheFullVesselMatchesNoOrder()
-	{
-		when(config.leverClickProtection()).thenReturn(true);
-		orders(PotionType.MARLEYS_MOONLIGHT, PotionType.LIPLACK_LIQUOR);
-		vessel(MOX_PASTE, MOX_PASTE, MOX_PASTE);
-		enterLab();
-
-		assertFalse(click("Mox lever", AlchemyObject.MOX_LEVER).isConsumed());
-		assertFalse(click("Lye lever", AlchemyObject.LYE_LEVER).isConsumed());
-	}
-
-	@Test
-	public void leversStayBlockedWhenTheFullVesselMakesAnOrder()
-	{
-		when(config.leverClickProtection()).thenReturn(true);
-		orders(PotionType.MARLEYS_MOONLIGHT, PotionType.LIPLACK_LIQUOR);
-		vessel(MOX_PASTE, MOX_PASTE, LYE_PASTE);
-		enterLab();
-
-		assertTrue(click("Mox lever", AlchemyObject.MOX_LEVER).isConsumed());
-	}
-
-	/** Sets the paste in each mixer slot (1 Mox, 2 Aga, 3 Lye) with the vessel not yet mixed. */
-	private void vessel(int... slots)
-	{
-		int[] slotVarbits = {VarbitID.MM_LAB_MIXER_SLOT_0, VarbitID.MM_LAB_MIXER_SLOT_1, VarbitID.MM_LAB_MIXER_SLOT_2};
-		for (int slot = 0; slot < slotVarbits.length; slot++)
-			when(client.getVarbitValue(slotVarbits[slot])).thenReturn(slots[slot]);
-
-		when(client.getVarbitValue(VarbitID.MM_LAB_VESSEL_READY)).thenReturn(0);
-	}
-
 	private void orderVarbitAtIndex(int varpIndex)
 	{
 		VarbitComposition varbitType = mock(VarbitComposition.class);
@@ -428,17 +333,6 @@ public class AnotherMixologyPluginLogicTest
 		event.setVarbitId(-1);
 		event.setVarpId(AnotherMixologyPlugin.VARP_LYE_RESIN);
 		plugin.onVarbitChanged(event);
-	}
-
-	private MenuOptionClicked click(String target, AlchemyObject object)
-	{
-		MenuEntry entry = mock(MenuEntry.class);
-		when(entry.getType()).thenReturn(MenuAction.GAME_OBJECT_FIRST_OPTION);
-		when(entry.getIdentifier()).thenReturn(object.objectId());
-		when(entry.getTarget()).thenReturn(target);
-		MenuOptionClicked event = new MenuOptionClicked(entry);
-		plugin.onMenuOptionClicked(event);
-		return event;
 	}
 
 	private void configChanged(String key)
