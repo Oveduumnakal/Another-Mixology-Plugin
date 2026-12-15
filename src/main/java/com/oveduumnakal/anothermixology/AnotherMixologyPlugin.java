@@ -73,7 +73,7 @@ import static com.oveduumnakal.anothermixology.PotionComponent.MOX;
 /**
  * RuneLite plugin that extends the Mastering Mixology minigame: it adds each order's recipe to the interface and
  * highlights the stations, levers, vessel and quick actions to use next. It also tracks reward goals, recommends
- * orders with a selectable strategy, protects against misclicks and lets you pick the colours.
+ * orders with a selectable strategy and lets you pick the colours.
  */
 @PluginDescriptor(name = "Another Mixology Plugin")
 public class AnotherMixologyPlugin extends Plugin
@@ -84,8 +84,6 @@ public class AnotherMixologyPlugin extends Plugin
 	private static final int PROC_MASTERING_MIXOLOGY_BUILD_REAGENTS = 7064;
 
 	private static final int VARBIT_POTION_ORDER_1 = VarbitID.MM_LAB_ORDER_1_TYPE;
-	static final int AGITATOR_QUICK_ACTION_CLICKS = 2;
-	static final int ALEMBIC_QUICK_ACTION_CLICKS = 1;
 	private static final int VARBIT_POTION_MODIFIER_1 = VarbitID.MM_LAB_ORDER_1_MODIFIER;
 	private static final int VARBIT_POTION_ORDER_2 = VarbitID.MM_LAB_ORDER_2_TYPE;
 	private static final int VARBIT_POTION_MODIFIER_2 = VarbitID.MM_LAB_ORDER_2_MODIFIER;
@@ -112,11 +110,6 @@ public class AnotherMixologyPlugin extends Plugin
 	private static final int VARBIT_MIXER_SLOT_2 = VarbitID.MM_LAB_MIXER_SLOT_2;
 
 	private static final Color READY_HIGHLIGHT_COLOR = Color.GREEN;
-
-	/**
-	 * Game ticks a let-through lever pull is counted as in the vessel while waiting for the mixer varbits.
-	 */
-	private static final int PENDING_LEVER_PULL_TICKS = 4;
 
 	/**
 	 * Index into {@link #resinIconIdx} of the block sprite drawn in the skip colour.
@@ -205,23 +198,6 @@ public class AnotherMixologyPlugin extends Plugin
 
 	private int agitatorQuickActionTicks = 0;
 	private int alembicQuickActionTicks = 0;
-
-	/**
-	 * Clicks the running lock still lets through in the current quick-action window, at most one per tick: one in the
-	 * Alembic's one-tick window and one in each tick of the Agitator's two-tick window. Spam clicks are consumed.
-	 */
-	private int agitatorQuickActionClicks = 0;
-	private int alembicQuickActionClicks = 0;
-	private int agitatorQuickActionClickTick = -1;
-	private int alembicQuickActionClickTick = -1;
-
-	/**
-	 * Whether the player's last click went to the Agitator or Alembic. Clicking anything else stops the work, so the
-	 * running lock only holds while this is set.
-	 */
-	private boolean agitatorOperated;
-	private boolean alembicOperated;
-
 	private boolean previouslyAboveRewardThreshold = false;
 
 	private final Goal goal = new Goal(RewardItem.NONE);
@@ -269,29 +245,16 @@ public class AnotherMixologyPlugin extends Plugin
 	private final Map<Integer, Integer> orderSprites = new HashMap<>();
 
 	/**
-	 * Lever state used by lever click protection; counts pending lever pulls as already in the vessel.
-	 */
-	private MixGuidance.LeverState leverState = MixGuidance.LeverState.FREE;
-
-	/**
 	 * Lever state used for highlights; follows the confirmed vessel contents, so a pulled lever stays lit
 	 * until its paste lands.
 	 */
-	private MixGuidance.LeverState highlightLeverState = MixGuidance.LeverState.FREE;
+	private MixGuidance.LeverState leverState = MixGuidance.LeverState.FREE;
 
 	/**
 	 * True once the mixed potion has reached the inventory but the game has not yet cleared the vessel varbits.
 	 * While set, the vessel is treated as empty so its highlight and the next lever update without that lag.
 	 */
 	private boolean vesselCollected = false;
-
-	/**
-	 * Lever pulls the client has sent that the mixer varbits do not show yet, oldest first. They count as already
-	 * in the vessel, so a fast double click cannot add a second paste before the server catches up.
-	 */
-	private final List<PotionComponent> pendingLeverPulls = new ArrayList<>();
-
-	private int pendingLeverPullsExpireTick = 0;
 
 	private int unfinishedInInventory = 0;
 
@@ -542,7 +505,6 @@ public class AnotherMixologyPlugin extends Plugin
 		highlightedObjects.clear();
 		agitatorQuickActionTicks = 0;
 		alembicQuickActionTicks = 0;
-		pendingLeverPulls.clear();
 		vesselCollected = false;
 		retortProgressTracker.onPotionCleared();
 		clientThread.invokeLater(() ->
@@ -996,9 +958,6 @@ public class AnotherMixologyPlugin extends Plugin
 			checkRewardThresholdNotification();
 		}
 
-		if (value != 0 && isMixerSlot(varbitId) && !pendingLeverPulls.isEmpty())
-			pendingLeverPulls.remove(0);
-
 		if (inLab && affectsMixGuidance(varbitId))
 		{
 			markActive();
@@ -1014,12 +973,6 @@ public class AnotherMixologyPlugin extends Plugin
 
 		if (inLab && playerBusy())
 			markActive();
-
-		if (pendingLeverPulls.isEmpty() || client.getTickCount() < pendingLeverPullsExpireTick)
-			return;
-
-		pendingLeverPulls.clear();
-		updateMixGuidance();
 	}
 
 	/** Returns whether the player is animating or moved since the last tick. */
@@ -1102,144 +1055,8 @@ public class AnotherMixologyPlugin extends Plugin
 	@Subscribe
 	public void onMenuOptionClicked(MenuOptionClicked event)
 	{
-		if (!inLab)
-			return;
-
-		MenuAction action = event.getMenuAction();
-		if (action == MenuAction.WIDGET_TARGET_ON_WIDGET)
+		if (inLab && event.getMenuAction() == MenuAction.WIDGET_TARGET_ON_WIDGET)
 			recordDigweedUse(event);
-
-		if (action != MenuAction.GAME_OBJECT_FIRST_OPTION
-				&& action != MenuAction.GAME_OBJECT_SECOND_OPTION
-				&& action != MenuAction.GAME_OBJECT_THIRD_OPTION
-				&& action != MenuAction.GAME_OBJECT_FOURTH_OPTION
-				&& action != MenuAction.GAME_OBJECT_FIFTH_OPTION)
-		{
-			recordOperatedStation(null, action);
-			return;
-		}
-
-		if (isLeverBlocked(event.getId()) || isVesselBlocked(event.getId()))
-		{
-			event.consume();
-			return;
-		}
-
-		recordLeverPull(event.getId());
-		AlchemyObject station = StationGuard.stationFromTarget(event.getMenuTarget());
-		if (station != null && (isCapBlocked(station) || isLockBlocked(station) || isRunningLockBlocked(station)))
-		{
-			event.consume();
-			return;
-		}
-
-		recordQuickActionClick(station);
-		recordOperatedStation(station, action);
-	}
-
-	/**
-	 * Uses up the station's quick-action click for this tick when a click on it gets through during the window.
-	 */
-	private void recordQuickActionClick(AlchemyObject station)
-	{
-		if (station == AlchemyObject.AGITATOR && agitatorQuickActionTicks > 0 && agitatorQuickActionClicks > 0)
-		{
-			agitatorQuickActionClicks--;
-			agitatorQuickActionClickTick = client.getTickCount();
-		}
-
-		if (station == AlchemyObject.ALEMBIC && alembicQuickActionTicks > 0 && alembicQuickActionClicks > 0)
-		{
-			alembicQuickActionClicks--;
-			alembicQuickActionClickTick = client.getTickCount();
-		}
-	}
-
-	/**
-	 * Whether the quick-action window is up with a click left, and no click has gone through in it this tick yet.
-	 */
-	private boolean quickActionClickAllowed(int windowTicks, int clicksLeft, int lastClickTick)
-	{
-		return windowTicks > 0 && clicksLeft > 0 && lastClickTick != client.getTickCount();
-	}
-
-	/**
-	 * Remembers which station a let-through click went to. A click on a tile or another object stops the Agitator and
-	 * Alembic, so a paused station can be clicked again to resume. Interface clicks, such as minimising the chat box,
-	 * do not stop a station and leave the lock as it is.
-	 */
-	private void recordOperatedStation(AlchemyObject station, MenuAction action)
-	{
-		if (!isTileOrObjectClick(action))
-			return;
-
-		agitatorOperated = station == AlchemyObject.AGITATOR;
-		alembicOperated = station == AlchemyObject.ALEMBIC;
-	}
-
-	private static boolean isTileOrObjectClick(MenuAction action)
-	{
-		return action == MenuAction.WALK
-				|| action == MenuAction.GAME_OBJECT_FIRST_OPTION
-				|| action == MenuAction.GAME_OBJECT_SECOND_OPTION
-				|| action == MenuAction.GAME_OBJECT_THIRD_OPTION
-				|| action == MenuAction.GAME_OBJECT_FOURTH_OPTION
-				|| action == MenuAction.GAME_OBJECT_FIFTH_OPTION
-				|| action == MenuAction.WIDGET_TARGET_ON_GAME_OBJECT;
-	}
-
-	private boolean isLeverBlocked(int objectId)
-	{
-		if (!config.leverClickProtection())
-			return false;
-
-		PotionComponent lever = leverComponent(objectId);
-		if (lever == null)
-			return false;
-
-		updateMixGuidance();
-		return !leverState.allows(lever);
-	}
-
-	/**
-	 * Counts a let-through lever click as a paste already in the vessel until the mixer varbits confirm it.
-	 */
-	private void recordLeverPull(int objectId)
-	{
-		PotionComponent lever = leverComponent(objectId);
-		if (lever == null)
-			return;
-
-		pendingLeverPulls.add(lever);
-		pendingLeverPullsExpireTick = client.getTickCount() + PENDING_LEVER_PULL_TICKS;
-		updateMixGuidance();
-	}
-
-	private static PotionComponent leverComponent(int objectId)
-	{
-		if (objectId == MOX_LEVER.objectId())
-			return MOX;
-
-		if (objectId == AGA_LEVER.objectId())
-			return AGA;
-
-		if (objectId == LYE_LEVER.objectId())
-			return LYE;
-
-		return null;
-	}
-
-	private boolean isVesselBlocked(int objectId)
-	{
-		if (!config.potionProtection() || objectId != AlchemyObject.MIXING_VESSEL.objectId())
-			return false;
-
-		int[] slots = mixerSlots();
-		int vesselReady = client.getVarbitValue(VARBIT_MIXING_VESSEL_POTION);
-		if (!MixGuidance.vesselFull(slots, vesselReady))
-			return false;
-
-		return !vesselMixValid(slots, vesselReady);
 	}
 
 	/** True when the vessel's mix is for an order the player plans to make; skipped orders do not count. */
@@ -1249,104 +1066,11 @@ public class AnotherMixologyPlugin extends Plugin
 		return MixGuidance.mixMatchesPlannedOrder(mix, potionOrders, recommendedSlots, potionsOnHand(false));
 	}
 
-	private boolean vesselMixValid(int[] slots, int vesselReady)
-	{
-		PotionType mix = MixGuidance.vesselPotion(slots, vesselReady);
-		return MixGuidance.mixMatchesOpenOrder(mix, potionOrders, potionsOnHand(false));
-	}
-
-	private boolean isCapBlocked(AlchemyObject station)
-	{
-		if (station != AlchemyObject.RETORT || !config.capConcentrate() || !retortProgressTracker.potionLoaded())
-			return false;
-
-		return StationGuard.concentrateCapReached(
-				retortProgressTracker.currentProgress(),
-				StationGuard.RETORT_PROGRESS_MAX);
-	}
-
-	private boolean isLockBlocked(AlchemyObject station)
-	{
-		if (!isLockEnabled(station))
-			return false;
-
-		boolean occupied = stationOccupied(station);
-		return !StationGuard.isStationNeeded(station, occupied, potionOrders, heldItemIds());
-	}
-
-	/**
-	 * Consumes Agitator and Alembic clicks while the player works the station, except for its quick-action clicks:
-	 * one per tick of the window, so one on the Alembic and two on the Agitator. A potion left in a station the player
-	 * walked away from does not count as running.
-	 */
-	private boolean isRunningLockBlocked(AlchemyObject station)
-	{
-		if (station == AlchemyObject.AGITATOR)
-			return StationGuard.runningLockBlocks(config.lockAgitatorWhileRunning(),
-					agitatorPotionType != null && agitatorOperated,
-					quickActionClickAllowed(agitatorQuickActionTicks, agitatorQuickActionClicks,
-							agitatorQuickActionClickTick));
-
-		if (station == AlchemyObject.ALEMBIC)
-			return StationGuard.runningLockBlocks(config.lockAlembicWhileRunning(),
-					alembicPotionType != null && alembicOperated,
-					quickActionClickAllowed(alembicQuickActionTicks, alembicQuickActionClicks,
-							alembicQuickActionClickTick));
-
-		return false;
-	}
-
-	private boolean isLockEnabled(AlchemyObject station)
-	{
-		if (station == AlchemyObject.ALEMBIC)
-			return config.lockAlembicWhenIdle();
-
-		if (station == AlchemyObject.AGITATOR)
-			return config.lockAgitatorWhenIdle();
-
-		if (station == AlchemyObject.RETORT)
-			return config.lockRetortWhenIdle();
-
-		return false;
-	}
-
-	private boolean stationOccupied(AlchemyObject station)
-	{
-		if (station == AlchemyObject.ALEMBIC)
-			return alembicPotionType != null;
-
-		if (station == AlchemyObject.AGITATOR)
-			return agitatorPotionType != null;
-
-		if (station == AlchemyObject.RETORT)
-			return retortPotionType != null;
-
-		return false;
-	}
-
-	private Set<Integer> heldItemIds()
-	{
-		Set<Integer> ids = new HashSet<>();
-		var inventory = client.getItemContainer(InventoryID.INV);
-		if (inventory == null)
-			return ids;
-
-		for (var item : inventory.getItems())
-		{
-			if (item.getId() != -1)
-				ids.add(item.getId());
-		}
-
-		return ids;
-	}
-
 	/**
 	 * Highlights a station's quick action when its spot animation appears.
 	 *
 	 * <p>The Alembic's quick action has a window of one tick and the Agitator's a window of two, so a counter goes
-	 * 0, 1 (and 2 for the Agitator) and the window closes on that station's next progress update. The window is
-	 * tracked even with the highlight off, because the running-station locks let a set number of clicks through
-	 * during it.
+	 * 0, 1 (and 2 for the Agitator) and the window closes on that station's next progress update.
 	 */
 	@Subscribe
 	public void onGraphicsObjectCreated(GraphicsObjectCreated event)
@@ -1357,8 +1081,6 @@ public class AnotherMixologyPlugin extends Plugin
 		if (spotAnimId == SPOT_ANIM_ALEMBIC && alembicPotionType != null)
 		{
 			alembicQuickActionTicks = 1;
-			alembicQuickActionClicks = ALEMBIC_QUICK_ACTION_CLICKS;
-			alembicQuickActionClickTick = -1;
 			if (highlight)
 			{
 				highlightObject(AlchemyObject.ALEMBIC, config.stationQuickActionHighlightColor());
@@ -1374,8 +1096,6 @@ public class AnotherMixologyPlugin extends Plugin
 		if (spotAnimId == SPOT_ANIM_AGITATOR && agitatorPotionType != null)
 		{
 			agitatorQuickActionTicks = 1;
-			agitatorQuickActionClicks = AGITATOR_QUICK_ACTION_CLICKS;
-			agitatorQuickActionClickTick = -1;
 			if (highlight)
 				highlightObject(AlchemyObject.AGITATOR, config.stationQuickActionHighlightColor());
 		}
@@ -1719,10 +1439,9 @@ public class AnotherMixologyPlugin extends Plugin
 		if (!config.highlightQuickActionEvents() || !retortProgressTracker.potionLoaded())
 			return;
 
-		int progress = retortProgressTracker.currentProgress();
-		if (StationGuard.concentrateWorthClicking(progress, StationGuard.RETORT_PROGRESS_MAX))
+		if (retortProgressTracker.worthClicking())
 			highlightObject(AlchemyObject.RETORT, config.stationQuickActionHighlightColor());
-		else if (progress > 0)
+		else if (retortProgressTracker.currentProgress() > 0)
 			resetStationHighlight(AlchemyObject.RETORT);
 	}
 
@@ -1775,14 +1494,9 @@ public class AnotherMixologyPlugin extends Plugin
 		PotionOrder target = MixGuidance.nextOrderToMix(potionOrders, recommendedSlots,
 				potionsOnHand(!vesselCollected));
 		PotionType targetType = target == null ? null : target.potionType();
-		highlightLeverState = MixGuidance.leverState(targetType, slots, vesselReady);
-		int[] slotsWithPending = MixGuidance.withPendingPulls(slots, pendingLeverPulls);
-		leverState = MixGuidance.leverState(targetType, slotsWithPending, vesselReady);
+		leverState = MixGuidance.leverState(targetType, slots, vesselReady);
 		if (MixGuidance.vesselFull(slots, vesselReady) && !vesselMixPlanned(slots, vesselReady))
-		{
-			highlightLeverState = MixGuidance.LeverState.FREE;
 			leverState = MixGuidance.LeverState.FREE;
-		}
 
 		updateLeverHighlights();
 
@@ -1818,10 +1532,10 @@ public class AnotherMixologyPlugin extends Plugin
 		if (!config.highlightLevers())
 			return false;
 
-		if (!config.highlightNextLeverOnly() || highlightLeverState.mode() == MixGuidance.LeverMode.FREE)
+		if (!config.highlightNextLeverOnly() || leverState.mode() == MixGuidance.LeverMode.FREE)
 			return true;
 
-		return highlightLeverState.mode() == MixGuidance.LeverMode.PULL && highlightLeverState.next() == component;
+		return leverState.mode() == MixGuidance.LeverMode.PULL && leverState.next() == component;
 	}
 
 	private static AlchemyObject leverObject(PotionComponent component)

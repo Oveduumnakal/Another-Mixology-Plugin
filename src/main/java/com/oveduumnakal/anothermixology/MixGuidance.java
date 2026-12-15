@@ -64,17 +64,6 @@ final class MixGuidance
 		{
 			return next;
 		}
-
-		/**
-		 * @return true if the lever for {@code component} may be pulled under lever click protection
-		 */
-		boolean allows(PotionComponent component)
-		{
-			if (mode == LeverMode.FREE)
-				return true;
-
-			return mode == LeverMode.PULL && next == component;
-		}
 	}
 
 	private MixGuidance()
@@ -92,29 +81,6 @@ final class MixGuidance
 			return null;
 
 		return PotionComponent.ENTRIES[value - 1];
-	}
-
-	/**
-	 * Fills the vessel's empty slots, in order, with lever pulls the server has not reflected yet, so a quick
-	 * second click is judged against the vessel it will actually hit.
-	 *
-	 * @param pending lever pulls not yet shown in the mixer varbits, oldest first
-	 * @return a copy of {@code mixerSlots} with the pending pastes added
-	 */
-	static int[] withPendingPulls(int[] mixerSlots, List<PotionComponent> pending)
-	{
-		int[] slots = mixerSlots.clone();
-		int next = 0;
-		for (int i = 0; i < slots.length && next < pending.size(); i++)
-		{
-			if (slots[i] == 0)
-			{
-				slots[i] = pending.get(next).ordinal() + 1;
-				next++;
-			}
-		}
-
-		return slots;
 	}
 
 	/**
@@ -277,18 +243,10 @@ final class MixGuidance
 	}
 
 	/**
-	 * True if the mix fills an unfulfilled order (skipped ones included) that no potion on hand already covers.
+	 * True if the mix fills a planned, unfulfilled order that no potion on hand already covers. A mix that only a
+	 * skipped order would take is one to correct, not to mix.
 	 *
 	 * @param onHand unfinished potions in the inventory or a station, by type, excluding the vessel itself
-	 */
-	static boolean mixMatchesOpenOrder(PotionType mix, List<PotionOrder> orders, Map<PotionType, Integer> onHand)
-	{
-		return mixMatchesPlannedOrder(mix, orders, null, onHand);
-	}
-
-	/**
-	 * Like {@link #mixMatchesOpenOrder}, counting only the orders the player plans to make: a mix that only a skipped
-	 * order would take is one to correct, not to mix.
 	 *
 	 * @param recommendedSlots the planned order slots; null or empty plans every order
 	 */

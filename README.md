@@ -77,22 +77,6 @@ Another Mixology Plugin (AMP) is a RuneLite plugin for the Mastering Mixology mi
 
   An option fixes the Alembic's quick-action sound, which normally plays a beat late.
 
-### Misclick protection
-
-All of these are off by default; turn on the ones you want.
-
-- **Lever and potion protection**
-
-  Only the next lever can be pulled, and the vessel won't mix three pastes that make no potion for an open order. If the vessel already holds pastes that match no order, every lever stays pullable so you can't get stuck, and a quick double click can't slip a second paste through.
-
-- **Lock idle and running stations**
-
-  Stop clicks on the Alembic, Agitator or Retort when it's empty and no order needs it with the potion you're holding. While the Agitator or Alembic is running, only its quick-action clicks get through.
-
-- **Cap Concentrate clicks**
-
-  Stop Retort clicks on the last tick, when the potion finishes on its own anyway, so a spare click can't load the next potion.
-
 ### Colors
 
 - **Blocks or letters, in your colours**
@@ -109,7 +93,6 @@ Another Mixology Plugin is built on other people's work, used under the [BSD 2-C
 
 - [Hexagon](https://github.com/hex-agon) wrote the original [Mastering Mixology](https://github.com/hex-agon/mastering-mixology) plugin.
 - [PDBoegel](https://github.com/PDBoegel) built [Mastering Mixology Extended](https://github.com/PDBoegel/mastering-mixology): reward goals, the recommendation strategy and the accessibility options.
-- [Mitchole](https://github.com/Mitchole) contributed misclick protection.
 
 Everyone else who contributed code is listed in [CONTRIBUTORS.md](CONTRIBUTORS.md).
 
@@ -119,3 +102,7 @@ Everyone else who contributed code is listed in [CONTRIBUTORS.md](CONTRIBUTORS.m
 - [Request a feature](https://github.com/Oveduumnakal/Another-Mixology-Plugin/issues/new?template=feature_request.yml)
 - [Changelog](docs/CHANGELOG.md)
 - [Buy me a coffee](https://buymeacoffee.com/oveduumnakal)
+
+## Removed features
+
+The misclick protection features (station locks, lever and potion protection, and the Concentrate click cap) were removed in 1.2 at the request of the RuneLite team.
