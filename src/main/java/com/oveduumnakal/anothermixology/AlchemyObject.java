@@ -29,6 +29,32 @@ public enum AlchemyObject
 		this.coordinate = coordinate;
 	}
 
+	/** Returns the lever that pours the given paste. */
+	static AlchemyObject lever(PotionComponent component)
+	{
+		switch (component)
+		{
+			case MOX:
+				return MOX_LEVER;
+			case AGA:
+				return AGA_LEVER;
+			default:
+				return LYE_LEVER;
+		}
+	}
+
+	/** Returns whether the object is one of the three stations. */
+	static boolean isStation(AlchemyObject object)
+	{
+		return object == ALEMBIC || object == AGITATOR || object == RETORT;
+	}
+
+	/** Returns whether the object is one of the three levers. */
+	static boolean isLever(AlchemyObject object)
+	{
+		return object == MOX_LEVER || object == AGA_LEVER || object == LYE_LEVER;
+	}
+
 	public int objectId()
 	{
 		return objectId;

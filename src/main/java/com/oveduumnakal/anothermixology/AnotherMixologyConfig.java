@@ -276,6 +276,20 @@ public interface AnotherMixologyConfig extends Config
 	}
 
 	@ConfigItem(
+			section = HIGHLIGHTS,
+			keyName = "nextClickNumbers",
+			name = "Next click numbers",
+			description = "Numbers your next three clicks 1, 2 and 3 on the levers, vessel, stations and conveyor "
+					+ "belt.<br>"
+					+ "An object to click twice in a row shows both numbers.",
+			position = 6
+	)
+	default boolean nextClickNumbers()
+	{
+		return false;
+	}
+
+	@ConfigItem(
 			keyName = "displayResin",
 			name = "Display resin amount",
 			description = "Display total resin amounts",
@@ -302,7 +316,7 @@ public interface AnotherMixologyConfig extends Config
 			keyName = "highlightDigweed",
 			name = "DigWeed",
 			description = "Toggles digweed highlighting on or off",
-			position = 6
+			position = 7
 	)
 	default boolean highlightDigWeed()
 	{
@@ -315,7 +329,7 @@ public interface AnotherMixologyConfig extends Config
 			name = "Digweed target",
 			description = "While you hold a digweed, outlines it and the potion to add it to, and flashes a digweed "
 					+ "on that order.<br>It picks the recommended potion where doubling adds the most useful resin.",
-			position = 7
+			position = 8
 	)
 	default boolean highlightDigweedTarget()
 	{
@@ -338,7 +352,7 @@ public interface AnotherMixologyConfig extends Config
 			keyName = "highlightBorderWidth",
 			name = "Border width",
 			description = "Configures the border width of the object highlights",
-			position = 8
+			position = 9
 	)
 	default int highlightBorderWidth()
 	{
@@ -350,7 +364,7 @@ public interface AnotherMixologyConfig extends Config
 			keyName = "highlightFeather",
 			name = "Feather",
 			description = "Configures the amount of 'feathering' to be applied to the object highlights",
-			position = 9
+			position = 10
 	)
 	default int highlightFeather()
 	{

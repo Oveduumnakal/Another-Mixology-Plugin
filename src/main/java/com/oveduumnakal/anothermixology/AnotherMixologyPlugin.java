@@ -63,9 +63,6 @@ import net.runelite.client.ui.JagexColors;
 import net.runelite.client.ui.overlay.OverlayManager;
 import net.runelite.client.util.ColorUtil;
 
-import static com.oveduumnakal.anothermixology.AlchemyObject.AGA_LEVER;
-import static com.oveduumnakal.anothermixology.AlchemyObject.LYE_LEVER;
-import static com.oveduumnakal.anothermixology.AlchemyObject.MOX_LEVER;
 import static com.oveduumnakal.anothermixology.PotionComponent.AGA;
 import static com.oveduumnakal.anothermixology.PotionComponent.LYE;
 import static com.oveduumnakal.anothermixology.PotionComponent.MOX;
@@ -110,6 +107,9 @@ public class AnotherMixologyPlugin extends Plugin
 	private static final int VARBIT_MIXER_SLOT_2 = VarbitID.MM_LAB_MIXER_SLOT_2;
 
 	private static final Color READY_HIGHLIGHT_COLOR = Color.GREEN;
+
+	/** How many clicks ahead <i>Next click numbers</i> shows. */
+	private static final int NEXT_CLICKS_SHOWN = 3;
 
 	/**
 	 * Index into {@link #resinIconIdx} of the block sprite drawn in the skip colour.
@@ -172,6 +172,10 @@ public class AnotherMixologyPlugin extends Plugin
 	private GoalInfoBoxOverlay goalInfoBoxOverlay;
 
 	private final Map<AlchemyObject, HighlightedObject> highlightedObjects = new LinkedHashMap<>();
+
+	/** The objects to click next, in order, while <i>Next click numbers</i> is on; empty otherwise. */
+	private List<AlchemyObject> nextClicks = Collections.emptyList();
+
 	private List<PotionOrder> potionOrders = Collections.emptyList();
 
 	/**
@@ -264,6 +268,32 @@ public class AnotherMixologyPlugin extends Plugin
 	public Map<AlchemyObject, HighlightedObject> highlightedObjects()
 	{
 		return highlightedObjects;
+	}
+
+	/** Returns the objects to click next, the first one first; empty while <i>Next click numbers</i> is off. */
+	List<AlchemyObject> nextClicks()
+	{
+		return nextClicks;
+	}
+
+	/** Returns the colour of an object's next click numbers, the same as its outline. */
+	Color nextClickColor(AlchemyObject alchemyObject)
+	{
+		switch (alchemyObject)
+		{
+			case MOX_LEVER:
+				return effectiveComponentColor(MOX);
+			case AGA_LEVER:
+				return effectiveComponentColor(AGA);
+			case LYE_LEVER:
+				return effectiveComponentColor(LYE);
+			case ALEMBIC:
+			case AGITATOR:
+			case RETORT:
+				return config.stationHighlightColor();
+			default:
+				return READY_HIGHLIGHT_COLOR;
+		}
 	}
 
 	public boolean isInLab()
@@ -502,7 +532,7 @@ public class AnotherMixologyPlugin extends Plugin
 		overlayManager.remove(goalInfoBoxOverlay);
 		overlayManager.remove(ordersPanelOverlay);
 		inLab = false;
-		highlightedObjects.clear();
+		clearHighlights();
 		agitatorQuickActionTicks = 0;
 		alembicQuickActionTicks = 0;
 		vesselCollected = false;
@@ -522,7 +552,7 @@ public class AnotherMixologyPlugin extends Plugin
 	{
 		var state = event.getGameState();
 		if (state == GameState.LOGIN_SCREEN || state == GameState.HOPPING)
-			highlightedObjects.clear();
+			clearHighlights();
 
 		if (state == GameState.LOGIN_SCREEN || state == GameState.HOPPING || state == GameState.CONNECTION_LOST)
 		{
@@ -559,7 +589,7 @@ public class AnotherMixologyPlugin extends Plugin
 		if (event.getGroupId() != COMPONENT_POTION_ORDERS_GROUP_ID)
 			return;
 
-		highlightedObjects.clear();
+		clearHighlights();
 		inLab = false;
 	}
 
@@ -738,6 +768,9 @@ public class AnotherMixologyPlugin extends Plugin
 			unHighlightAllStations();
 			return;
 		}
+
+		if (!nextClicks.isEmpty())
+			return;
 
 		var inventory = event.getItemContainer();
 
@@ -1389,45 +1422,49 @@ public class AnotherMixologyPlugin extends Plugin
 		tryHighlightNextStation();
 	}
 
-	/**
-	 * Outlines a lab object in the given colour. The aga lever is a wall decoration rather than a scenery object, so
-	 * the tile's decorative object is checked when no scenery object matches.
-	 */
+	/** Outlines a lab object in the given colour. */
 	public void highlightObject(AlchemyObject alchemyObject, Color color)
+	{
+		var object = findObject(alchemyObject);
+		if (object != null)
+			highlightedObjects.put(alchemyObject,
+					new HighlightedObject(object, color, config.highlightBorderWidth(), config.highlightFeather()));
+	}
+
+	/**
+	 * Finds a lab object in the loaded scene. The aga lever is a wall decoration rather than a scenery object, so the
+	 * tile's decorative object is checked when no scenery object matches.
+	 *
+	 * @return the object, or null when it is not in the scene
+	 */
+	TileObject findObject(AlchemyObject alchemyObject)
 	{
 		var worldView = client.getTopLevelWorldView();
 
 		if (worldView == null)
-			return;
+			return null;
 
 		var localPoint = LocalPoint.fromWorld(worldView, alchemyObject.coordinate());
 
 		if (localPoint == null)
-			return;
+			return null;
 
 		var tiles = worldView.getScene().getTiles();
 		var tile = tiles[worldView.getPlane()][localPoint.getSceneX()][localPoint.getSceneY()];
+		if (tile == null)
+			return null;
 
 		for (var gameObject : tile.getGameObjects())
 		{
-			if (gameObject == null)
-				continue;
-
-			if (gameObject.getId() == alchemyObject.objectId())
-			{
-				highlightedObjects.put(alchemyObject,
-						new HighlightedObject(gameObject, color, config.highlightBorderWidth(),
-								config.highlightFeather()));
-				return;
-			}
+			if (gameObject != null && gameObject.getId() == alchemyObject.objectId())
+				return gameObject;
 		}
 
 		var decorativeObject = tile.getDecorativeObject();
-
 		if (decorativeObject != null && decorativeObject.getId() == alchemyObject.objectId())
-			highlightedObjects.put(alchemyObject,
-					new HighlightedObject(decorativeObject, color, config.highlightBorderWidth(),
-							config.highlightFeather()));
+			return decorativeObject;
+
+		return null;
 	}
 
 	/**
@@ -1498,13 +1535,34 @@ public class AnotherMixologyPlugin extends Plugin
 		if (MixGuidance.vesselFull(slots, vesselReady) && !vesselMixPlanned(slots, vesselReady))
 			leverState = MixGuidance.LeverState.FREE;
 
+		nextClicks = config.nextClickNumbers() ? findNextClicks(slots, vesselReady) : Collections.emptyList();
 		updateLeverHighlights();
+		outlineNumberedStation();
 
 		boolean vesselReadyToMix = MixGuidance.vesselFull(slots, vesselReady) && vesselMixPlanned(slots, vesselReady);
 		setReadyHighlight(AlchemyObject.MIXING_VESSEL, config.highlightMixingVessel() && vesselReadyToMix);
 
 		boolean deliverable = MixGuidance.readyToDeliver(potionOrders, recommendedSlots, finishedPotionsOnHand());
 		setReadyHighlight(AlchemyObject.CONVEYOR_BELT, config.highlightConveyorBelt() && deliverable);
+	}
+
+	/** Works out the next clicks from the given vessel contents and the potions in the inventory and stations. */
+	private List<AlchemyObject> findNextClicks(int[] slots, int vesselReady)
+	{
+		return new NextClicks(potionOrders, recommendedSlots, config.waitForFullOrder())
+				.vessel(slots, vesselReady)
+				.inventory(unfinishedPotionsInInventory(), finishedPotionsOnHand())
+				.station(PotionModifier.CRYSTALISED, alembicPotionType)
+				.station(PotionModifier.HOMOGENOUS, agitatorPotionType)
+				.station(PotionModifier.CONCENTRATED, retortPotionType)
+				.next(NEXT_CLICKS_SHOWN);
+	}
+
+	/** Removes every outline and next click number. */
+	private void clearHighlights()
+	{
+		highlightedObjects.clear();
+		nextClicks = Collections.emptyList();
 	}
 
 	private void setReadyHighlight(AlchemyObject alchemyObject, boolean highlighted)
@@ -1519,7 +1577,7 @@ public class AnotherMixologyPlugin extends Plugin
 	{
 		for (PotionComponent component : PotionComponent.ENTRIES)
 		{
-			AlchemyObject lever = leverObject(component);
+			AlchemyObject lever = AlchemyObject.lever(component);
 			if (shouldHighlightLever(component))
 				highlightObject(lever, effectiveComponentColor(component));
 			else
@@ -1527,28 +1585,22 @@ public class AnotherMixologyPlugin extends Plugin
 		}
 	}
 
+	/**
+	 * Returns whether a lever is outlined. With <i>Next lever only</i> on and no telling what is being mixed, all three
+	 * are, unless the next click numbers start at the lever that corrects the mix.
+	 */
 	private boolean shouldHighlightLever(PotionComponent component)
 	{
 		if (!config.highlightLevers())
 			return false;
 
+		if (config.highlightNextLeverOnly() && !nextClicks.isEmpty() && AlchemyObject.isLever(nextClicks.get(0)))
+			return nextClicks.get(0) == AlchemyObject.lever(component);
+
 		if (!config.highlightNextLeverOnly() || leverState.mode() == MixGuidance.LeverMode.FREE)
 			return true;
 
 		return leverState.mode() == MixGuidance.LeverMode.PULL && leverState.next() == component;
-	}
-
-	private static AlchemyObject leverObject(PotionComponent component)
-	{
-		switch (component)
-		{
-			case MOX:
-				return MOX_LEVER;
-			case AGA:
-				return AGA_LEVER;
-			default:
-				return LYE_LEVER;
-		}
 	}
 
 	private int[] mixerSlots()
@@ -1566,16 +1618,8 @@ public class AnotherMixologyPlugin extends Plugin
 	private Map<PotionType, Integer> potionsOnHand(boolean includeVessel)
 	{
 		Map<PotionType, Integer> counts = new EnumMap<>(PotionType.class);
-		var inventory = client.getItemContainer(InventoryID.INV);
-		if (inventory != null)
-		{
-			for (var item : inventory.getItems())
-			{
-				var potionType = PotionType.fromItemId(item.getId());
-				if (potionType != null && potionType.itemId() == item.getId())
-					counts.merge(potionType, 1, Integer::sum);
-			}
-		}
+		for (PotionType potionType : unfinishedPotionsInInventory())
+			counts.merge(potionType, 1, Integer::sum);
 
 		for (PotionType inStation : new PotionType[]{alembicPotionType, agitatorPotionType, retortPotionType})
 		{
@@ -1593,21 +1637,27 @@ public class AnotherMixologyPlugin extends Plugin
 		return counts;
 	}
 
-	private int countUnfinishedInInventory()
+	/** Returns the potions in the inventory that still need a station, in slot order. */
+	private List<PotionType> unfinishedPotionsInInventory()
 	{
+		List<PotionType> unfinished = new ArrayList<>();
 		var inventory = client.getItemContainer(InventoryID.INV);
 		if (inventory == null)
-			return 0;
+			return unfinished;
 
-		int count = 0;
 		for (var item : inventory.getItems())
 		{
 			var potionType = PotionType.fromItemId(item.getId());
 			if (potionType != null && potionType.itemId() == item.getId())
-				count++;
+				unfinished.add(potionType);
 		}
 
-		return count;
+		return unfinished;
+	}
+
+	private int countUnfinishedInInventory()
+	{
+		return unfinishedPotionsInInventory().size();
 	}
 
 	/**
@@ -1738,9 +1788,24 @@ public class AnotherMixologyPlugin extends Plugin
 			tryHighlightNextStation();
 	}
 
+	/**
+	 * Outlines the station the next click numbers start with, if they start with one, so the outline and number 1 never
+	 * point at different stations. A working station keeps its own outline.
+	 */
+	private void outlineNumberedStation()
+	{
+		if (nextClicks.isEmpty() || alembicPotionType != null || agitatorPotionType != null || retortPotionType != null)
+			return;
+
+		unHighlightAllStations();
+		if (config.highlightStations() && AlchemyObject.isStation(nextClicks.get(0)))
+			highlightObject(nextClicks.get(0), config.stationHighlightColor());
+	}
+
+	/** Outlines the next station, unless the next click numbers are on: they choose it themselves. */
 	private void tryHighlightNextStation()
 	{
-		if (!config.highlightStations() || waitingForFullOrder())
+		if (!config.highlightStations() || waitingForFullOrder() || !nextClicks.isEmpty())
 			return;
 
 		var inventory = client.getItemContainer(InventoryID.INV);
