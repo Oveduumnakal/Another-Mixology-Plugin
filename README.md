@@ -73,6 +73,10 @@ Another Mixology Plugin (AMP) is a RuneLite plugin for the Mastering Mixology mi
 
   <img src="docs/img/08-station.png" alt="The station for the potion being held, outlined in the station colour" width="49%"> <img src="docs/img/09-conveyor-belt.png" alt="The conveyor belt highlighted once every order is done" width="49%">
 
+- **See your next three clicks**
+
+  Turn on *Next click numbers* to number your next three clicks on the lab itself, so you can move the mouse before the game catches up. A lever to pull twice shows both numbers. It's off by default, in the Highlights section.
+
 - **Hear the Alembic on time**
 
   An option fixes the Alembic's quick-action sound, which normally plays a beat late.

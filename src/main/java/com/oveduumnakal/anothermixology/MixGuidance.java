@@ -209,6 +209,23 @@ final class MixGuidance
 	}
 
 	/**
+	 * Picks the lever that brings a vessel holding the wrong pastes closer to the target: the first paste of the
+	 * recipe the vessel does not hold yet. A full vessel pushes out its oldest paste for a new one, and pastes are only
+	 * used up when the potion is taken, so pulling on corrects a mix for free. Following this rule takes the fewest
+	 * pulls possible, never more than three.
+	 *
+	 * @return the paste to pour, or null when the vessel already holds every paste of the recipe
+	 */
+	static PotionComponent correctingPaste(PotionType target, int[] mixerSlots)
+	{
+		List<PotionComponent> missing = new ArrayList<>(List.of(target.components()));
+		for (int slot : mixerSlots)
+			missing.remove(componentFromSlotValue(slot));
+
+		return missing.isEmpty() ? null : missing.get(0);
+	}
+
+	/**
 	 * Identifies the potion the vessel will produce: the game's ready flag if set, otherwise the three pastes.
 	 *
 	 * @return the potion, or null if the vessel is not full

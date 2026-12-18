@@ -3,6 +3,11 @@
 Another Mixology Plugin releases are numbered `X.Y` (milestone `Release X.Y`, tag `R-X.Y`). Entries below 1.0 are
 the history it inherits: `V<upstream>-extX.Y.Z` from Mastering Mixology Extended, the rest from Mastering Mixology.
 
+## 1.3
+* **Next click numbers** setting (Highlights, off by default): numbers your next three clicks 1, 2 and 3 on the
+  levers, mixing vessel, stations and conveyor belt, so you can move the mouse ahead of the game. An object to click
+  twice in a row shows both numbers. After a wrong pull, number 1 moves to the lever that corrects the mix (#103).
+
 ## 1.2
 * Removed the **Misclick protection** section and all its settings at the request of the RuneLite team: the idle and
   running station locks, lever click protection, potion protection and the Concentrate click cap. The plugin no

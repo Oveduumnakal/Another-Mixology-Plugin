@@ -1,5 +1,6 @@
 package com.oveduumnakal.anothermixology;
 
+import java.util.List;
 import java.util.concurrent.ScheduledExecutorService;
 import javax.inject.Inject;
 
@@ -34,6 +35,7 @@ import net.runelite.client.config.ConfigManager;
 import net.runelite.client.events.ConfigChanged;
 import net.runelite.client.ui.overlay.OverlayManager;
 
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
@@ -224,6 +226,23 @@ public class AnotherMixologyPluginLogicTest
 		enterLab();
 
 		assertFalse(order(PotionType.MARLEYS_MOONLIGHT).improved());
+	}
+
+	@Test
+	public void nextClicksAreListedOnlyWhileTheSettingIsOn()
+	{
+		when(config.waitForFullOrder()).thenReturn(true);
+		orders(PotionType.MEGALITE_LIQUID);
+		enterLab();
+		assertTrue(plugin.nextClicks().isEmpty());
+
+		when(config.nextClickNumbers()).thenReturn(true);
+		enterLab();
+		assertEquals(List.of(AlchemyObject.MOX_LEVER, AlchemyObject.LYE_LEVER, AlchemyObject.LYE_LEVER),
+				plugin.nextClicks());
+
+		plugin.onWidgetClosed(new WidgetClosed(InterfaceID.MM_OVERLAY, 0, false));
+		assertTrue(plugin.nextClicks().isEmpty());
 	}
 
 	/** Sets the order varbits to the given potions, each with the Agitator's modifier, and the rest to none. */
