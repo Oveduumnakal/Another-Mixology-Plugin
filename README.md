@@ -75,7 +75,7 @@ Another Mixology Plugin (AMP) is a RuneLite plugin for the Mastering Mixology mi
 
 - **See your next three clicks**
 
-  Turn on *Next click numbers* to number your next three clicks on the lab itself, so you can move the mouse before the game catches up. A lever to pull twice shows both numbers. It's off by default, in the Highlights section.
+  Turn on *Next click numbers* to number your next three clicks on the lab itself, so you can move the mouse before the game catches up. A lever to pull twice shows both numbers. It's off by default, in the Highlights section. If numbers are too slow to read, set *Next click style* to *Colors* for solid colours instead: white for now, orange for next, dark grey for after next.
 
 - **Hear the Alembic on time**
 

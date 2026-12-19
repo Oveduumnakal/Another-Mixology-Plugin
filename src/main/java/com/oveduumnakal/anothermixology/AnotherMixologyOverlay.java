@@ -13,7 +13,7 @@ import net.runelite.client.ui.overlay.OverlayLayer;
 import net.runelite.client.ui.overlay.OverlayPosition;
 import net.runelite.client.ui.overlay.outline.ModelOutlineRenderer;
 
-/** Outlines the lab objects the plugin wants the player to click next, and numbers the clicks after that. */
+/** Outlines the lab objects the plugin wants the player to click next, and marks the clicks after that. */
 public class AnotherMixologyOverlay extends Overlay
 {
 	private final AnotherMixologyPlugin plugin;
@@ -39,7 +39,7 @@ public class AnotherMixologyOverlay extends Overlay
 		return null;
 	}
 
-	/** Numbers the next clicks on their objects. An object clicked more than once gets all its numbers. */
+	/** Marks the next clicks on their objects. An object clicked more than once gets a box for each click. */
 	private void drawNextClicks(Graphics2D graphics)
 	{
 		for (var entry : numbersByObject(plugin.nextClicks()).entrySet())
@@ -50,7 +50,7 @@ public class AnotherMixologyOverlay extends Overlay
 				continue;
 
 			NextClickBadge.draw(graphics, clickbox.getBounds(), entry.getValue(),
-					plugin.nextClickColor(entry.getKey()));
+					plugin.nextClickColor(entry.getKey()), plugin.nextClickFills());
 		}
 	}
 
