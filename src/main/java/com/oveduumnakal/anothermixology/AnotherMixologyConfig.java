@@ -142,7 +142,7 @@ public interface AnotherMixologyConfig extends Config
 	)
 	default Color nextClickFirstColor()
 	{
-		return Color.WHITE;
+		return new Color(0x00E000);
 	}
 
 	@ConfigItem(
@@ -154,7 +154,7 @@ public interface AnotherMixologyConfig extends Config
 	)
 	default Color nextClickSecondColor()
 	{
-		return new Color(0xFF9800);
+		return new Color(0xFFE000);
 	}
 
 	@ConfigItem(
@@ -166,7 +166,7 @@ public interface AnotherMixologyConfig extends Config
 	)
 	default Color nextClickThirdColor()
 	{
-		return new Color(0x5A5A5A);
+		return new Color(0xE00000);
 	}
 
 	@ConfigSection(
@@ -329,9 +329,9 @@ public interface AnotherMixologyConfig extends Config
 			section = HIGHLIGHTS,
 			keyName = "nextClickStyle",
 			name = "Next click style",
-			description = "Numbers shows 1, 2 and 3. Colors fills each box with a colour for now, next and after "
-					+ "next,<br>"
-					+ "set in the Colors section. Needs Next click numbers on.",
+			description = "Numbers shows 1, 2 and 3. Colors fills each box like a traffic light: green now, yellow "
+					+ "next, red after next.<br>"
+					+ "Change them in the Colors section. Needs Next click numbers on.",
 			position = 7
 	)
 	default NextClickStyle nextClickStyle()
