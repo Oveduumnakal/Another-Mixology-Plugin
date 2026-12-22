@@ -133,6 +133,42 @@ public interface AnotherMixologyConfig extends Config
 		return new Color(0xFF0000);
 	}
 
+	@ConfigItem(
+			section = COLORS,
+			keyName = "nextClickFirstColor",
+			name = "Click now color",
+			description = "Colour for the object to click now while Next click style is Colors",
+			position = 10
+	)
+	default Color nextClickFirstColor()
+	{
+		return new Color(0x00E000);
+	}
+
+	@ConfigItem(
+			section = COLORS,
+			keyName = "nextClickSecondColor",
+			name = "Click next color",
+			description = "Colour for the object to click after that while Next click style is Colors",
+			position = 11
+	)
+	default Color nextClickSecondColor()
+	{
+		return new Color(0xFFE000);
+	}
+
+	@ConfigItem(
+			section = COLORS,
+			keyName = "nextClickThirdColor",
+			name = "Click after next color",
+			description = "Colour for the third object to click while Next click style is Colors",
+			position = 12
+	)
+	default Color nextClickThirdColor()
+	{
+		return new Color(0xE00000);
+	}
+
 	@ConfigSection(
 			name = "Highlights",
 			description = "Highlighting related configuration",
@@ -290,6 +326,20 @@ public interface AnotherMixologyConfig extends Config
 	}
 
 	@ConfigItem(
+			section = HIGHLIGHTS,
+			keyName = "nextClickStyle",
+			name = "Next click style",
+			description = "Numbers shows 1, 2 and 3. Colors fills each box like a traffic light: green now, yellow "
+					+ "next, red after next.<br>"
+					+ "Change them in the Colors section. Needs Next click numbers on.",
+			position = 7
+	)
+	default NextClickStyle nextClickStyle()
+	{
+		return NextClickStyle.NUMBERS;
+	}
+
+	@ConfigItem(
 			keyName = "displayResin",
 			name = "Display resin amount",
 			description = "Display total resin amounts",
@@ -316,7 +366,7 @@ public interface AnotherMixologyConfig extends Config
 			keyName = "highlightDigweed",
 			name = "DigWeed",
 			description = "Toggles digweed highlighting on or off",
-			position = 7
+			position = 8
 	)
 	default boolean highlightDigWeed()
 	{
@@ -329,7 +379,7 @@ public interface AnotherMixologyConfig extends Config
 			name = "Digweed target",
 			description = "While you hold a digweed, outlines it and the potion to add it to, and flashes a digweed "
 					+ "on that order.<br>It picks the recommended potion where doubling adds the most useful resin.",
-			position = 8
+			position = 9
 	)
 	default boolean highlightDigweedTarget()
 	{
@@ -352,7 +402,7 @@ public interface AnotherMixologyConfig extends Config
 			keyName = "highlightBorderWidth",
 			name = "Border width",
 			description = "Configures the border width of the object highlights",
-			position = 9
+			position = 10
 	)
 	default int highlightBorderWidth()
 	{
@@ -364,7 +414,7 @@ public interface AnotherMixologyConfig extends Config
 			keyName = "highlightFeather",
 			name = "Feather",
 			description = "Configures the amount of 'feathering' to be applied to the object highlights",
-			position = 10
+			position = 11
 	)
 	default int highlightFeather()
 	{

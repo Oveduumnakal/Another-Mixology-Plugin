@@ -276,7 +276,16 @@ public class AnotherMixologyPlugin extends Plugin
 		return nextClicks;
 	}
 
-	/** Returns the colour of an object's next click numbers, the same as its outline. */
+	/** Returns the colours for now, next and after next; empty while the next clicks are shown as numbers. */
+	List<Color> nextClickFills()
+	{
+		if (config.nextClickStyle() != NextClickStyle.COLORS)
+			return Collections.emptyList();
+
+		return List.of(config.nextClickFirstColor(), config.nextClickSecondColor(), config.nextClickThirdColor());
+	}
+
+	/** Returns the border colour of an object's next click boxes, the same as its outline. */
 	Color nextClickColor(AlchemyObject alchemyObject)
 	{
 		switch (alchemyObject)

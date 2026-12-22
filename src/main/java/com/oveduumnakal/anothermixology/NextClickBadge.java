@@ -7,7 +7,10 @@ import java.util.List;
 
 import net.runelite.client.ui.FontManager;
 
-/** Draws an object's next click numbers: a small dark box per number, side by side on the object's top edge. */
+/**
+ * Draws an object's next click boxes side by side on its top edge: a small dark box per number, or a box filled with
+ * the colour for that place in the order.
+ */
 final class NextClickBadge
 {
 	static final int SIZE = 18;
@@ -34,19 +37,26 @@ final class NextClickBadge
 		return new Rectangle(left + index * (SIZE + GAP), object.y - SIZE, SIZE, SIZE);
 	}
 
-	/** Draws the numbers over the object, each in a box bordered in the given colour. */
-	static void draw(Graphics2D graphics, Rectangle object, List<Integer> numbers, Color color)
+	/**
+	 * Draws the boxes over the object, each bordered in the given colour.
+	 *
+	 * @param numbers the object's places in the order of clicks, counted from 1
+	 * @param color the border colour
+	 * @param fills the colour for each place, the first click's first; empty to draw the numbers instead
+	 */
+	static void draw(Graphics2D graphics, Rectangle object, List<Integer> numbers, Color color, List<Color> fills)
 	{
 		graphics.setFont(FontManager.getRunescapeBoldFont());
 		for (int i = 0; i < numbers.size(); i++)
 		{
 			Rectangle box = bounds(object, i, numbers.size());
-			graphics.setColor(BACKGROUND);
+			graphics.setColor(fills.isEmpty() ? BACKGROUND : fills.get(numbers.get(i) - 1));
 			graphics.fill(box);
 			graphics.setColor(color);
 			graphics.drawRect(box.x, box.y, box.width - 1, box.height - 1);
 
-			drawNumber(graphics, box, String.valueOf(numbers.get(i)));
+			if (fills.isEmpty())
+				drawNumber(graphics, box, String.valueOf(numbers.get(i)));
 		}
 	}
 

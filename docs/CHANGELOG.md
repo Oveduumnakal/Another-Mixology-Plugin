@@ -3,6 +3,11 @@
 Another Mixology Plugin releases are numbered `X.Y` (milestone `Release X.Y`, tag `R-X.Y`). Entries below 1.0 are
 the history it inherits: `V<upstream>-extX.Y.Z` from Mastering Mixology Extended, the rest from Mastering Mixology.
 
+## 1.4
+* **Next click style** setting (Highlights): choose *Colors* to mark your next three clicks with solid colours instead
+  of numbers. They work like a traffic light: green now, yellow next, red after next. Change them in the Colors section.
+  Needs *Next click numbers* on (#108).
+
 ## 1.3
 * **Next click numbers** setting (Highlights, off by default): numbers your next three clicks 1, 2 and 3 on the
   levers, mixing vessel, stations and conveyor belt, so you can move the mouse ahead of the game. An object to click

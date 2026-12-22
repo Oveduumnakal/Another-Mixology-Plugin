@@ -38,10 +38,22 @@ public class NextClickBadgeTest
 	public void eachBoxIsBorderedInTheObjectsColour()
 	{
 		BufferedImage image = new BufferedImage(200, 100, BufferedImage.TYPE_INT_ARGB);
-		NextClickBadge.draw(image.createGraphics(), OBJECT, List.of(1, 2), Color.MAGENTA);
+		NextClickBadge.draw(image.createGraphics(), OBJECT, List.of(1, 2), Color.MAGENTA, List.of());
 
 		assertEquals(Color.MAGENTA.getRGB(), image.getRGB(111, 32));
 		assertEquals(Color.MAGENTA.getRGB(), image.getRGB(148, 49));
 		assertEquals(0, image.getRGB(130, 40));
+	}
+
+	@Test
+	public void theColourStyleFillsEachBoxWithTheColourForItsPlace()
+	{
+		BufferedImage image = new BufferedImage(200, 100, BufferedImage.TYPE_INT_ARGB);
+		List<Color> fills = List.of(Color.WHITE, Color.ORANGE, Color.GRAY);
+		NextClickBadge.draw(image.createGraphics(), OBJECT, List.of(1, 3), Color.MAGENTA, fills);
+
+		assertEquals(Color.MAGENTA.getRGB(), image.getRGB(111, 32));
+		assertEquals(Color.WHITE.getRGB(), image.getRGB(120, 41));
+		assertEquals(Color.GRAY.getRGB(), image.getRGB(140, 41));
 	}
 }
