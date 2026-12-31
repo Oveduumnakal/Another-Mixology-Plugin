@@ -18,6 +18,7 @@ import static com.oveduumnakal.anothermixology.AlchemyObject.RETORT;
 import static com.oveduumnakal.anothermixology.PotionModifier.CONCENTRATED;
 import static com.oveduumnakal.anothermixology.PotionModifier.CRYSTALISED;
 import static com.oveduumnakal.anothermixology.PotionModifier.HOMOGENOUS;
+import static com.oveduumnakal.anothermixology.PotionType.AQUALUX_AMALGAM;
 import static com.oveduumnakal.anothermixology.PotionType.MAMMOTH_MIGHT_MIX;
 import static com.oveduumnakal.anothermixology.PotionType.MEGALITE_LIQUID;
 import static com.oveduumnakal.anothermixology.PotionType.MIXALOT;
@@ -66,6 +67,14 @@ public class NextClicksTest
 		assertEquals(List.of(MOX_LEVER, MOX_LEVER, MOX_LEVER, MIXING_VESSEL,
 				MOX_LEVER, LYE_LEVER, LYE_LEVER, MIXING_VESSEL,
 				ALEMBIC, AGITATOR, CONVEYOR_BELT), waiting().next(MANY));
+	}
+
+	/** Issue #110: Aqualux amalgam was numbered Aga, Lye, Aga, which sent the player back to a lever. */
+	@Test
+	public void aqualuxPullsBothAgaBeforeLye()
+	{
+		assertEquals(List.of(AGA_LEVER, AGA_LEVER, LYE_LEVER),
+				new NextClicks(List.of(new PotionOrder(0, AQUALUX_AMALGAM, CRYSTALISED)), null, true).next(3));
 	}
 
 	@Test

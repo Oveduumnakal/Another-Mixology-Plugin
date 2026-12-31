@@ -1,9 +1,14 @@
 package com.oveduumnakal.anothermixology;
 
+import java.util.ArrayList;
+import java.util.List;
+
 import org.junit.Test;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertTrue;
 
 /** Tests for {@link PotionType}. */
 public class PotionTypeTest
@@ -71,6 +76,27 @@ public class PotionTypeTest
 	{
 		assertEquals("MAL", PotionType.MIXALOT.abbreviation());
 		assertEquals("ALA", PotionType.AQUALUX_AMALGAM.abbreviation());
+	}
+
+	/** Issue #110: a lever left for another one is never pulled again for the same potion. */
+	@Test
+	public void pullOrderIsTheRecipeWithEqualComponentsTogether()
+	{
+		for (PotionType type : PotionType.TYPES)
+		{
+			List<PotionComponent> pulls = type.pullOrder();
+			for (int i = 1; i < pulls.size(); i++)
+			{
+				if (pulls.get(i) != pulls.get(i - 1))
+					assertFalse(type + " goes back to a lever", pulls.subList(0, i).contains(pulls.get(i)));
+			}
+
+			List<PotionComponent> left = new ArrayList<>(List.of(type.components()));
+			for (PotionComponent pull : pulls)
+				assertTrue(type + " pulls " + pull + " too often", left.remove(pull));
+
+			assertTrue(type + " leaves out " + left, left.isEmpty());
+		}
 	}
 
 	@Test
