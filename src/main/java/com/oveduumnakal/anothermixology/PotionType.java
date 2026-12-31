@@ -1,6 +1,8 @@
 package com.oveduumnakal.anothermixology;
 
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.List;
 import java.util.Map;
 
 import com.google.common.collect.ImmutableMap;
@@ -45,6 +47,7 @@ public enum PotionType
 	private final int modifiedItemId;
 	private final String abbreviation;
 	private final PotionComponent[] components;
+	private final List<PotionComponent> pullOrder;
 	private final int[] resinYield;
 	private final int colourCount;
 	private final int orderWeight;
@@ -54,10 +57,24 @@ public enum PotionType
 		this.itemId = itemId;
 		this.modifiedItemId = modifiedItemId;
 		this.components = components;
+		this.pullOrder = pullOrder(components);
 		this.abbreviation = "" + components[0].character() + components[1].character() + components[2].character();
 		this.resinYield = resinYield(components);
 		this.colourCount = distinctColours(components);
 		this.orderWeight = 6 - colourCount;
+	}
+
+	/** Moves equal components next to each other, colours in the order the recipe first uses them. */
+	private static List<PotionComponent> pullOrder(PotionComponent[] components)
+	{
+		List<PotionComponent> order = new ArrayList<>();
+		for (var component : components)
+		{
+			int last = order.lastIndexOf(component);
+			order.add(last < 0 ? order.size() : last + 1, component);
+		}
+
+		return List.copyOf(order);
 	}
 
 	/**
@@ -127,6 +144,16 @@ public enum PotionType
 	public PotionComponent[] components()
 	{
 		return components;
+	}
+
+	/**
+	 * Returns the components in the order to pull their levers: the recipe with equal components together, so no lever
+	 * is returned to. The game takes the pastes in any order. {@link #components()} keeps the order of the name, which
+	 * for Aqualux amalgam is Aga, Lye, Aga.
+	 */
+	public List<PotionComponent> pullOrder()
+	{
+		return pullOrder;
 	}
 
 	/** Returns the base resin of the given colour index (0 mox, 1 aga, 2 lye) that fulfilling an order gives. */

@@ -7,6 +7,8 @@ the history it inherits: `V<upstream>-extX.Y.Z` from Mastering Mixology Extended
 * **Next click style** setting (Highlights): choose *Colors* to mark your next three clicks with solid colours instead
   of numbers. They work like a traffic light: green now, yellow next, red after next. Change them in the Colors section.
   Needs *Next click numbers* on (#108).
+* Aqualux amalgam's levers are now guided Aga, Aga, Lye instead of Aga, Lye, Aga, so you no longer go back to the Aga
+  lever. Its name and recipe letters still read ALA (#110).
 
 ## 1.3
 * **Next click numbers** setting (Highlights, off by default): numbers your next three clicks 1, 2 and 3 on the

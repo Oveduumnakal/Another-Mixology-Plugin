@@ -181,8 +181,8 @@ final class MixGuidance
 
 	/**
 	 * Decides the next lever from the target recipe and the pastes already in the vessel.
-	 * Pastes are matched as a multiset, so the vessel order does not matter; the next lever follows the
-	 * recipe's displayed order.
+	 * Pastes are matched as a multiset, so the vessel order does not matter; the next lever follows
+	 * {@link PotionType#pullOrder()}, which keeps equal pastes together.
 	 *
 	 * @param target the potion being mixed, or null when nothing needs mixing
 	 */
@@ -194,7 +194,7 @@ final class MixGuidance
 		if (target == null)
 			return vesselEmpty(mixerSlots, vesselReadyValue) ? LeverState.BLOCKED : LeverState.FREE;
 
-		List<PotionComponent> needed = new ArrayList<>(List.of(target.components()));
+		List<PotionComponent> needed = new ArrayList<>(target.pullOrder());
 		for (int slot : mixerSlots)
 		{
 			if (slot == 0)
@@ -210,15 +210,15 @@ final class MixGuidance
 
 	/**
 	 * Picks the lever that brings a vessel holding the wrong pastes closer to the target: the first paste of the
-	 * recipe the vessel does not hold yet. A full vessel pushes out its oldest paste for a new one, and pastes are only
-	 * used up when the potion is taken, so pulling on corrects a mix for free. Following this rule takes the fewest
-	 * pulls possible, never more than three.
+	 * pull order the vessel does not hold yet. A full vessel pushes out its oldest paste for a new one, and pastes are
+	 * only used up when the potion is taken, so pulling on corrects a mix for free. Following this rule takes the
+	 * fewest pulls possible, never more than three.
 	 *
 	 * @return the paste to pour, or null when the vessel already holds every paste of the recipe
 	 */
 	static PotionComponent correctingPaste(PotionType target, int[] mixerSlots)
 	{
-		List<PotionComponent> missing = new ArrayList<>(List.of(target.components()));
+		List<PotionComponent> missing = new ArrayList<>(target.pullOrder());
 		for (int slot : mixerSlots)
 			missing.remove(componentFromSlotValue(slot));
 

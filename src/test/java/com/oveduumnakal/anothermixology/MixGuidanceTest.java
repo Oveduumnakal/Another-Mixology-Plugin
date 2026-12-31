@@ -75,11 +75,12 @@ public class MixGuidanceTest
 	}
 
 	@Test
-	public void leverFollowsRecipeOrderAndIgnoresVesselOrder()
+	public void leverKeepsEqualPastesTogetherAndIgnoresVesselOrder()
 	{
 		int[] empty = {EMPTY, EMPTY, EMPTY};
 		assertEquals(AGA, MixGuidance.leverState(AQUALUX_AMALGAM, empty, 0).next());
-		assertEquals(LYE, MixGuidance.leverState(AQUALUX_AMALGAM, new int[]{A, EMPTY, EMPTY}, 0).next());
+		assertEquals(AGA, MixGuidance.leverState(AQUALUX_AMALGAM, new int[]{A, EMPTY, EMPTY}, 0).next());
+		assertEquals(LYE, MixGuidance.leverState(AQUALUX_AMALGAM, new int[]{A, A, EMPTY}, 0).next());
 		assertEquals(AGA, MixGuidance.leverState(AQUALUX_AMALGAM, new int[]{L, EMPTY, EMPTY}, 0).next());
 		assertEquals(AGA, MixGuidance.leverState(AQUALUX_AMALGAM, new int[]{A, L, EMPTY}, 0).next());
 	}
